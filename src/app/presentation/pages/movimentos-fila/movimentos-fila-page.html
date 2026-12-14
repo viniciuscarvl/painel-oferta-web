@@ -1,0 +1,162 @@
+<app-cabecalho-pagina
+  titulo="Fila de espera"
+  descricao="Movimento mensal da fila por item e Geres: tamanho no fim do mês, entradas e saídas."
+>
+  <button hlmBtn (click)="abrirNovo()">Registrar movimento</button>
+</app-cabecalho-pagina>
+
+@if (geresFixa) {
+  <p class="text-muted-foreground mb-4 text-sm">
+    Você registra a fila da {{ catalogo.nomeGeres(geresFixa) }}.
+  </p>
+}
+
+<form class="mb-4 flex flex-wrap items-end gap-3" [formGroup]="filtro" (ngSubmit)="pesquisar()">
+  <div class="w-44 space-y-1.5">
+    <label hlmLabel for="f-competencia">Competência</label>
+    <input hlmInput id="f-competencia" type="month" formControlName="competencia" class="w-full" />
+  </div>
+  <div class="min-w-48 flex-1 space-y-1.5">
+    <label hlmLabel for="f-geres">Geres</label>
+    <select id="f-geres" formControlName="geresId" [class]="classeSelect">
+      <option value="">Todas</option>
+      @for (g of catalogo.geres(); track g.id) {
+        <option [value]="g.id">{{ g.nome }}</option>
+      }
+    </select>
+  </div>
+  <div class="min-w-56 flex-1 space-y-1.5">
+    <label hlmLabel for="f-item">Item</label>
+    <select id="f-item" formControlName="itemId" [class]="classeSelect">
+      <option value="">Todos</option>
+      @for (i of catalogo.itens(); track i.id) {
+        <option [value]="i.id">{{ i.codigo }} · {{ i.nome }}</option>
+      }
+    </select>
+  </div>
+  <button hlmBtn type="submit" variant="outline">Pesquisar</button>
+</form>
+
+@if (movimentos().length) {
+  <p class="text-muted-foreground mb-2 text-sm">
+    {{ movimentos().length }} registros · {{ totalFila() | indicador: 'numero' }} pacientes na fila
+  </p>
+  <div hlmTableContainer class="bg-background rounded-xl border">
+    <table hlmTable class="text-sm">
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh>Competência</th>
+          <th hlmTh>Item</th>
+          <th hlmTh>Geres</th>
+          <th hlmTh class="text-right">Fila atual</th>
+          <th hlmTh class="text-right">Entradas</th>
+          <th hlmTh class="text-right">Saídas</th>
+          <th hlmTh class="w-24"></th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (m of movimentos(); track m.id) {
+          <tr hlmTr>
+            <td hlmTd>{{ m.competencia | competencia }}</td>
+            <td hlmTd>{{ catalogo.nomeItem(m.itemId) }}</td>
+            <td hlmTd>{{ catalogo.nomeGeres(m.geresId) }}</td>
+            <td hlmTd class="text-right tabular-nums">{{ m.filaAtual | indicador: 'numero' }}</td>
+            <td hlmTd class="text-right tabular-nums">{{ m.entradas | indicador: 'numero' }}</td>
+            <td hlmTd class="text-right tabular-nums">{{ m.saidas | indicador: 'numero' }}</td>
+            <td hlmTd class="text-right">
+              @if (!geresFixa || geresFixa === m.geresId) {
+                <button hlmBtn variant="ghost" size="sm" (click)="editar(m)">Editar</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <app-estado-vazio mensagem="Nenhum movimento de fila para o filtro escolhido." />
+}
+
+<hlm-dialog [state]="dialogoAberto() ? 'open' : 'closed'" (closed)="dialogoAberto.set(false)">
+  <hlm-dialog-content *hlmDialogPortal="let ctx" class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h3 hlmDialogTitle>{{ editando() ? 'Editar movimento' : 'Registrar movimento da fila' }}</h3>
+      <p hlmDialogDescription>
+        Se já houver registro para a competência, o item e a Geres, ele é atualizado.
+      </p>
+    </hlm-dialog-header>
+    <form class="space-y-4" [formGroup]="form" (ngSubmit)="salvar()">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <label hlmLabel for="competencia">Competência</label>
+          <input
+            hlmInput
+            id="competencia"
+            type="month"
+            formControlName="competencia"
+            class="w-full"
+          />
+        </div>
+        <div class="space-y-1.5">
+          <label hlmLabel for="geres">Geres</label>
+          <select id="geres" formControlName="geresId" [class]="classeSelect">
+            <option [ngValue]="0" disabled>Selecione</option>
+            @for (g of catalogo.geres(); track g.id) {
+              <option [ngValue]="g.id">{{ g.nome }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="item">Item</label>
+        <select id="item" formControlName="itemId" [class]="classeSelect">
+          <option [ngValue]="0" disabled>Selecione</option>
+          @for (i of catalogo.itensAtivos(); track i.id) {
+            <option [ngValue]="i.id">{{ i.codigo }} · {{ i.nome }}</option>
+          }
+        </select>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="space-y-1.5">
+          <label hlmLabel for="filaAtual">Fila atual</label>
+          <input
+            hlmInput
+            id="filaAtual"
+            type="number"
+            min="0"
+            formControlName="filaAtual"
+            class="w-full"
+          />
+        </div>
+        <div class="space-y-1.5">
+          <label hlmLabel for="entradas">Entradas</label>
+          <input
+            hlmInput
+            id="entradas"
+            type="number"
+            min="0"
+            formControlName="entradas"
+            class="w-full"
+          />
+        </div>
+        <div class="space-y-1.5">
+          <label hlmLabel for="saidas">Saídas</label>
+          <input
+            hlmInput
+            id="saidas"
+            type="number"
+            min="0"
+            formControlName="saidas"
+            class="w-full"
+          />
+        </div>
+      </div>
+      <hlm-dialog-footer>
+        <button hlmBtn type="button" variant="outline" (click)="dialogoAberto.set(false)">
+          Cancelar
+        </button>
+        <button hlmBtn type="submit" [disabled]="form.invalid">Salvar</button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

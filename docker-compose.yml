@@ -1,0 +1,10 @@
+# Sobe só o frontend. O backend (painel-oferta-api) deve estar rodando na porta 8080 da máquina.
+services:
+  web:
+    build: .
+    environment:
+      API_URL: ${API_URL:-http://host.docker.internal:8080}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "4200:80"

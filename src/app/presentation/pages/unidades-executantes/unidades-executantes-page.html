@@ -1,0 +1,133 @@
+<app-cabecalho-pagina
+  titulo="Unidades executantes"
+  descricao="Estabelecimentos que ofertam as vagas, identificados pelo CNES."
+>
+  @if (podeEditar()) {
+    <button hlmBtn (click)="novo()">Nova unidade</button>
+  }
+</app-cabecalho-pagina>
+
+<form class="mb-4 flex flex-wrap items-end gap-3" [formGroup]="filtro" (ngSubmit)="pesquisar()">
+  <div class="min-w-64 flex-1 space-y-1.5">
+    <label hlmLabel for="busca">Buscar por nome, CNES ou município</label>
+    <input hlmInput id="busca" formControlName="busca" class="w-full" />
+  </div>
+  <div class="w-56 space-y-1.5">
+    <label hlmLabel for="filtroGeres">Geres</label>
+    <select id="filtroGeres" formControlName="geresId" [class]="classeSelect">
+      <option value="">Todas</option>
+      @for (g of catalogo.geres(); track g.id) {
+        <option [value]="g.id">{{ g.nome }}</option>
+      }
+    </select>
+  </div>
+  <div class="w-40 space-y-1.5">
+    <label hlmLabel for="situacao">Situação</label>
+    <select id="situacao" formControlName="situacao" [class]="classeSelect">
+      <option value="ativos">Ativas</option>
+      <option value="inativos">Inativas</option>
+      <option value="todos">Todas</option>
+    </select>
+  </div>
+  <button hlmBtn type="submit" variant="outline">Pesquisar</button>
+</form>
+
+@if (registros().length) {
+  <div hlmTableContainer class="bg-background rounded-xl border">
+    <table hlmTable>
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh>CNES</th>
+          <th hlmTh>Nome</th>
+          <th hlmTh>Município</th>
+          <th hlmTh>Nível</th>
+          <th hlmTh>Geres</th>
+          <th hlmTh>Situação</th>
+          @if (podeEditar()) {
+            <th hlmTh class="text-right">Ações</th>
+          }
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (item of registros(); track item.id) {
+          <tr hlmTr>
+            <td hlmTd class="font-mono text-xs">{{ item.cnes }}</td>
+            <td hlmTd>{{ item.nome }}</td>
+            <td hlmTd>{{ item.municipio }}</td>
+            <td hlmTd>{{ rotulosNivel[item.nivel] }}</td>
+            <td hlmTd>{{ catalogo.nomeGeres(item.geresId) }}</td>
+            <td hlmTd><app-situacao-badge [ativo]="item.ativo" /></td>
+            @if (podeEditar()) {
+              <td hlmTd class="space-x-1 text-right">
+                <button hlmBtn variant="ghost" size="sm" (click)="editar(item)">Editar</button>
+                <button hlmBtn variant="ghost" size="sm" (click)="alternarSituacao(item)">
+                  {{ item.ativo ? 'Inativar' : 'Reativar' }}
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <app-estado-vazio />
+}
+
+<hlm-dialog [state]="dialogoAberto() ? 'open' : 'closed'" (closed)="dialogoAberto.set(false)">
+  <hlm-dialog-content *hlmDialogPortal="let ctx" class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h3 hlmDialogTitle>{{ editandoId() ? 'Editar unidade' : 'Nova unidade' }}</h3>
+    </hlm-dialog-header>
+    <form class="space-y-4" [formGroup]="form" (ngSubmit)="salvar()">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="space-y-1.5">
+          <label hlmLabel for="cnes">CNES</label>
+          <input
+            hlmInput
+            id="cnes"
+            formControlName="cnes"
+            maxlength="7"
+            inputmode="numeric"
+            class="w-full"
+          />
+        </div>
+        <div class="col-span-2 space-y-1.5">
+          <label hlmLabel for="nome">Nome</label>
+          <input hlmInput id="nome" formControlName="nome" maxlength="150" class="w-full" />
+        </div>
+      </div>
+      @if (form.controls.cnes.touched && form.controls.cnes.invalid) {
+        <p class="text-destructive text-xs">O CNES deve ter exatamente 7 dígitos.</p>
+      }
+      <div class="space-y-1.5">
+        <label hlmLabel for="municipio">Município</label>
+        <input hlmInput id="municipio" formControlName="municipio" maxlength="100" class="w-full" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <label hlmLabel for="nivel">Nível</label>
+          <select id="nivel" formControlName="nivel" [class]="classeSelect">
+            <option value="CENTRAL">Central</option>
+            <option value="REGIONAL">Regional</option>
+          </select>
+        </div>
+        <div class="space-y-1.5">
+          <label hlmLabel for="geres">Geres</label>
+          <select id="geres" formControlName="geresId" [class]="classeSelect">
+            <option [ngValue]="0" disabled>Selecione</option>
+            @for (g of catalogo.geresAtivas(); track g.id) {
+              <option [ngValue]="g.id">{{ g.nome }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <hlm-dialog-footer>
+        <button hlmBtn type="button" variant="outline" (click)="dialogoAberto.set(false)">
+          Cancelar
+        </button>
+        <button hlmBtn type="submit" [disabled]="form.invalid">Salvar</button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

@@ -1,0 +1,143 @@
+<app-cabecalho-pagina
+  titulo="Parâmetros do painel"
+  [descricao]="
+    podeEditar()
+      ? 'Valores usados no score, na classificação e no diagnóstico de cada item.'
+      : 'Valores usados no score, na classificação e no diagnóstico. Só o administrador pode alterá-los.'
+  "
+/>
+
+<form class="grid max-w-4xl gap-6 lg:grid-cols-2" [formGroup]="form" (ngSubmit)="salvar()">
+  <section hlmCard>
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Diagnóstico assistencial</h2>
+      <p hlmCardDescription>Limites que separam os diagnósticos de cada item.</p>
+    </div>
+    <div hlmCardContent class="space-y-4">
+      <div class="space-y-1.5">
+        <label hlmLabel for="ocupacaoMinima">Ocupação mínima (0 a 1)</label>
+        <input
+          hlmInput
+          id="ocupacaoMinima"
+          type="number"
+          step="0.01"
+          min="0"
+          max="1"
+          formControlName="ocupacaoMinima"
+          class="w-full"
+        />
+        <p class="text-muted-foreground text-xs">
+          Abaixo disso a ocupação é considerada baixa. Padrão 0,70.
+        </p>
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="coberturaMaximaEquilibrio">Cobertura máxima de equilíbrio</label>
+        <input
+          hlmInput
+          id="coberturaMaximaEquilibrio"
+          type="number"
+          step="0.01"
+          min="0"
+          formControlName="coberturaMaximaEquilibrio"
+          class="w-full"
+        />
+        <p class="text-muted-foreground text-xs">Acima disso há sobreoferta. Padrão 1,30.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="coberturaMinimaRiscoVazio"
+          >Cobertura mínima antes do risco de vazio</label
+        >
+        <input
+          hlmInput
+          id="coberturaMinimaRiscoVazio"
+          type="number"
+          step="0.01"
+          min="0"
+          formControlName="coberturaMinimaRiscoVazio"
+          class="w-full"
+        />
+        <p class="text-muted-foreground text-xs">
+          Abaixo disso há risco de vazio assistencial. Padrão 0,90.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section hlmCard>
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Score e classificação</h2>
+      <p hlmCardDescription>Peso da insuficiência de oferta e faixas de cor do score.</p>
+    </div>
+    <div hlmCardContent class="space-y-4">
+      <div class="space-y-1.5">
+        <label hlmLabel for="pesoInsuficienciaOferta">Peso da insuficiência de oferta</label>
+        <input
+          hlmInput
+          id="pesoInsuficienciaOferta"
+          type="number"
+          step="0.01"
+          min="0"
+          formControlName="pesoInsuficienciaOferta"
+          class="w-full"
+        />
+        <p class="text-muted-foreground text-xs">
+          Score = pressão × (1 + peso × mín(1; 1/cobertura)). Padrão 0,70.
+        </p>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="space-y-1.5">
+          <label hlmLabel for="limiteVerde">Verde até</label>
+          <input
+            hlmInput
+            id="limiteVerde"
+            type="number"
+            step="0.1"
+            min="0"
+            formControlName="limiteVerde"
+            class="w-full"
+          />
+        </div>
+        <div class="space-y-1.5">
+          <label hlmLabel for="limiteAmarelo">Amarelo até</label>
+          <input
+            hlmInput
+            id="limiteAmarelo"
+            type="number"
+            step="0.1"
+            min="0"
+            formControlName="limiteAmarelo"
+            class="w-full"
+          />
+        </div>
+        <div class="space-y-1.5">
+          <label hlmLabel for="limiteLaranja">Laranja até</label>
+          <input
+            hlmInput
+            id="limiteLaranja"
+            type="number"
+            step="0.1"
+            min="0"
+            formControlName="limiteLaranja"
+            class="w-full"
+          />
+        </div>
+      </div>
+      <p class="text-muted-foreground text-xs">
+        Acima do limite laranja o item fica vermelho. Padrão 1,5 · 3,0 · 5,0.
+      </p>
+      @if (!faixasEmOrdem()) {
+        <p class="text-destructive text-sm">
+          Os limites precisam crescer: verde &lt; amarelo &lt; laranja.
+        </p>
+      }
+    </div>
+  </section>
+
+  @if (podeEditar()) {
+    <div class="flex justify-end lg:col-span-2">
+      <button hlmBtn type="submit" [disabled]="form.invalid || !faixasEmOrdem()">
+        Salvar parâmetros
+      </button>
+    </div>
+  }
+</form>

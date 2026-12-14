@@ -1,0 +1,224 @@
+<a hlmBtn variant="ghost" size="sm" class="mb-4" routerLink="/ofertas">← Voltar às ofertas</a>
+
+@if (oferta(); as o) {
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-muted-foreground text-sm">Oferta de {{ o.competencia | competencia }}</p>
+      <h1 class="text-2xl font-semibold tracking-tight">{{ catalogo.nomeItem(o.itemId) }}</h1>
+      <p class="text-muted-foreground mt-1 text-sm">{{ catalogo.nomeUnidade(o.unidadeId) }}</p>
+    </div>
+    @if (podeEditar()) {
+      <button
+        hlmBtn
+        variant="outline"
+        (click)="abrirRemanejamento()"
+        [disabled]="cotasComVagasLivres().length === 0"
+      >
+        Remanejar vagas
+      </button>
+    }
+  </header>
+
+  <div class="mb-6 grid grid-cols-3 gap-3">
+    <div class="bg-background rounded-xl border p-4">
+      <p class="text-muted-foreground text-xs">Vagas ofertadas</p>
+      <p class="text-2xl font-semibold tabular-nums">{{ o.totalOfertado | indicador: 'numero' }}</p>
+    </div>
+    <div class="bg-background rounded-xl border p-4">
+      <p class="text-muted-foreground text-xs">Vagas ocupadas</p>
+      <p class="text-2xl font-semibold tabular-nums">{{ o.totalOcupado | indicador: 'numero' }}</p>
+    </div>
+    <div class="bg-background rounded-xl border p-4">
+      <p class="text-muted-foreground text-xs">Vagas livres</p>
+      <p class="text-2xl font-semibold tabular-nums">
+        {{ o.totalOfertado - o.totalOcupado | indicador: 'numero' }}
+      </p>
+    </div>
+  </div>
+
+  <section hlmCard class="mb-6">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Cotas por Geres e produção</h2>
+      <p hlmCardDescription>
+        Ocupadas não podem passar das ofertadas; realizados mais faltas não podem passar das
+        ocupadas.
+      </p>
+    </div>
+    <div hlmCardContent>
+      <table hlmTable class="text-sm">
+        <thead hlmTHead>
+          <tr hlmTr>
+            <th hlmTh>Geres</th>
+            <th hlmTh class="text-right">Ofertadas</th>
+            <th hlmTh class="text-right">Ocupadas</th>
+            <th hlmTh class="text-right">Realizados</th>
+            <th hlmTh class="text-right">Faltas</th>
+            <th hlmTh class="text-right">Livres</th>
+          </tr>
+        </thead>
+        <tbody hlmTBody>
+          @for (grupo of producao.controls; track $index; let i = $index) {
+            <tr hlmTr [formGroup]="grupo">
+              <td hlmTd>{{ catalogo.nomeGeres(o.cotas[i].geresId) }}</td>
+              <td hlmTd class="text-right tabular-nums">
+                {{ o.cotas[i].vagasOfertadas | indicador: 'numero' }}
+              </td>
+              <td hlmTd class="text-right">
+                <input
+                  hlmInput
+                  type="number"
+                  min="0"
+                  [max]="o.cotas[i].vagasOfertadas"
+                  formControlName="ocupadas"
+                  class="ml-auto w-24 text-right"
+                  [attr.aria-label]="'Ocupadas ' + catalogo.nomeGeres(o.cotas[i].geresId)"
+                />
+              </td>
+              <td hlmTd class="text-right">
+                <input
+                  hlmInput
+                  type="number"
+                  min="0"
+                  formControlName="realizados"
+                  class="ml-auto w-24 text-right"
+                  [attr.aria-label]="'Realizados ' + catalogo.nomeGeres(o.cotas[i].geresId)"
+                />
+              </td>
+              <td hlmTd class="text-right">
+                <input
+                  hlmInput
+                  type="number"
+                  min="0"
+                  formControlName="faltas"
+                  class="ml-auto w-24 text-right"
+                  [attr.aria-label]="'Faltas ' + catalogo.nomeGeres(o.cotas[i].geresId)"
+                />
+              </td>
+              <td hlmTd class="text-right tabular-nums">
+                {{ o.cotas[i].vagasLivres | indicador: 'numero' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (podeEditar()) {
+      <div hlmCardFooter class="justify-end">
+        <button hlmBtn (click)="salvarProducao()" [disabled]="producao.invalid">
+          Salvar produção
+        </button>
+      </div>
+    }
+  </section>
+
+  <section hlmCard>
+    <div hlmCardHeader><h2 hlmCardTitle>Remanejamentos desta oferta</h2></div>
+    <div hlmCardContent>
+      @if (remanejamentos().length) {
+        <table hlmTable class="text-sm">
+          <thead hlmTHead>
+            <tr hlmTr>
+              <th hlmTh>Data</th>
+              <th hlmTh>De</th>
+              <th hlmTh>Para</th>
+              <th hlmTh class="text-right">Vagas</th>
+              <th hlmTh>Justificativa</th>
+              <th hlmTh>Usuário</th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (r of remanejamentos(); track r.id) {
+              <tr hlmTr>
+                <td hlmTd class="whitespace-nowrap">{{ r.dataHora | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td hlmTd>{{ catalogo.nomeGeres(r.geresOrigemId) }}</td>
+                <td hlmTd>{{ catalogo.nomeGeres(r.geresDestinoId) }}</td>
+                <td hlmTd class="text-right tabular-nums">{{ r.quantidade }}</td>
+                <td hlmTd>{{ r.justificativa }}</td>
+                <td hlmTd>{{ r.usuarioNome }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="text-muted-foreground text-sm">Nenhum remanejamento registrado.</p>
+      }
+    </div>
+  </section>
+} @else {
+  <div class="space-y-3">
+    <hlm-skeleton class="h-8 w-80" />
+    <hlm-skeleton class="h-64 w-full" />
+  </div>
+}
+
+<hlm-dialog
+  [state]="dialogoRemanejamento() ? 'open' : 'closed'"
+  (closed)="dialogoRemanejamento.set(false)"
+>
+  <hlm-dialog-content *hlmDialogPortal="let ctx" class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h3 hlmDialogTitle>Remanejar vagas</h3>
+      <p hlmDialogDescription>
+        Só vagas livres podem ser movidas. Se a Geres de destino não tiver cota, ela é criada.
+      </p>
+    </hlm-dialog-header>
+    <form class="space-y-4" [formGroup]="remanejamento" (ngSubmit)="remanejar()">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <label hlmLabel for="origem">De (origem)</label>
+          <select id="origem" formControlName="geresOrigemId" [class]="classeSelect">
+            <option [ngValue]="0" disabled>Selecione</option>
+            @for (c of cotasComVagasLivres(); track c.geresId) {
+              <option [ngValue]="c.geresId">
+                {{ catalogo.nomeGeres(c.geresId) }} ({{ c.vagasLivres }} livres)
+              </option>
+            }
+          </select>
+        </div>
+        <div class="space-y-1.5">
+          <label hlmLabel for="destino">Para (destino)</label>
+          <select id="destino" formControlName="geresDestinoId" [class]="classeSelect">
+            <option [ngValue]="0" disabled>Selecione</option>
+            @for (g of catalogo.geresAtivas(); track g.id) {
+              @if (g.id !== remanejamento.controls.geresOrigemId.value) {
+                <option [ngValue]="g.id">{{ g.nome }}</option>
+              }
+            }
+          </select>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="quantidade">Quantidade (até {{ vagasLivresDaOrigem() }})</label>
+        <input
+          hlmInput
+          id="quantidade"
+          type="number"
+          min="1"
+          [max]="vagasLivresDaOrigem()"
+          formControlName="quantidade"
+          class="w-32"
+        />
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="justificativa">Justificativa</label>
+        <textarea
+          hlmInput
+          id="justificativa"
+          rows="3"
+          maxlength="500"
+          formControlName="justificativa"
+          class="h-auto w-full py-2"
+        ></textarea>
+        <p class="text-muted-foreground text-right text-xs">
+          {{ remanejamento.controls.justificativa.value.length }}/500
+        </p>
+      </div>
+      <hlm-dialog-footer>
+        <button hlmBtn type="button" variant="outline" (click)="dialogoRemanejamento.set(false)">
+          Cancelar
+        </button>
+        <button hlmBtn type="submit" [disabled]="remanejamento.invalid">Remanejar</button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

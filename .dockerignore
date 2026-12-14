@@ -1,0 +1,9 @@
+node_modules
+dist
+.angular
+.nx
+.git
+.vscode
+.idea
+coverage
+*.log

@@ -1,0 +1,104 @@
+<app-cabecalho-pagina
+  titulo="Geres"
+  descricao="Gerências Regionais de Saúde que recebem cotas de vagas e registram a fila."
+>
+  @if (podeEditar()) {
+    <button hlmBtn (click)="novo()">Nova Geres</button>
+  }
+</app-cabecalho-pagina>
+
+<form class="mb-4 flex flex-wrap items-end gap-3" [formGroup]="filtro" (ngSubmit)="pesquisar()">
+  <div class="min-w-64 flex-1 space-y-1.5">
+    <label hlmLabel for="busca">Buscar por nome ou município-sede</label>
+    <input hlmInput id="busca" formControlName="busca" class="w-full" />
+  </div>
+  <div class="w-40 space-y-1.5">
+    <label hlmLabel for="situacao">Situação</label>
+    <select id="situacao" formControlName="situacao" [class]="classeSelect">
+      <option value="ativos">Ativas</option>
+      <option value="inativos">Inativas</option>
+      <option value="todos">Todas</option>
+    </select>
+  </div>
+  <button hlmBtn type="submit" variant="outline">Pesquisar</button>
+</form>
+
+@if (registros().length) {
+  <div hlmTableContainer class="bg-background rounded-xl border">
+    <table hlmTable>
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh>Número</th>
+          <th hlmTh>Nome</th>
+          <th hlmTh>Município-sede</th>
+          <th hlmTh>Situação</th>
+          @if (podeEditar()) {
+            <th hlmTh class="text-right">Ações</th>
+          }
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (item of registros(); track item.id) {
+          <tr hlmTr>
+            <td hlmTd class="tabular-nums">{{ item.numero }}</td>
+            <td hlmTd>{{ item.nome }}</td>
+            <td hlmTd>{{ item.municipioSede }}</td>
+            <td hlmTd><app-situacao-badge [ativo]="item.ativo" /></td>
+            @if (podeEditar()) {
+              <td hlmTd class="space-x-1 text-right">
+                <button hlmBtn variant="ghost" size="sm" (click)="editar(item)">Editar</button>
+                <button hlmBtn variant="ghost" size="sm" (click)="alternarSituacao(item)">
+                  {{ item.ativo ? 'Inativar' : 'Reativar' }}
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <app-estado-vazio />
+}
+
+<hlm-dialog [state]="dialogoAberto() ? 'open' : 'closed'" (closed)="dialogoAberto.set(false)">
+  <hlm-dialog-content *hlmDialogPortal="let ctx" class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h3 hlmDialogTitle>{{ editandoId() ? 'Editar Geres' : 'Nova Geres' }}</h3>
+    </hlm-dialog-header>
+    <form class="space-y-4" [formGroup]="form" (ngSubmit)="salvar()">
+      <div class="space-y-1.5">
+        <label hlmLabel for="numero">Número (1 a 99)</label>
+        <input
+          hlmInput
+          id="numero"
+          type="number"
+          min="1"
+          max="99"
+          formControlName="numero"
+          class="w-full"
+        />
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="nome">Nome</label>
+        <input hlmInput id="nome" formControlName="nome" maxlength="100" class="w-full" />
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="municipio">Município-sede</label>
+        <input
+          hlmInput
+          id="municipio"
+          formControlName="municipioSede"
+          maxlength="100"
+          class="w-full"
+        />
+      </div>
+      <hlm-dialog-footer>
+        <button hlmBtn type="button" variant="outline" (click)="dialogoAberto.set(false)">
+          Cancelar
+        </button>
+        <button hlmBtn type="submit" [disabled]="form.invalid">Salvar</button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

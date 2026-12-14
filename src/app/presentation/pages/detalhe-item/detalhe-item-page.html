@@ -1,0 +1,181 @@
+<a hlmBtn variant="ghost" size="sm" class="mb-4" routerLink="/painel">← Voltar ao painel</a>
+
+@if (detalhe(); as d) {
+  <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-muted-foreground text-sm">
+        {{ d.item.codigo }} · {{ d.item.tipo === 'EXAME' ? 'Exame' : 'Consulta' }}
+      </p>
+      <h1 class="text-2xl font-semibold tracking-tight">{{ d.item.nome }}</h1>
+      <p class="text-muted-foreground mt-1 text-sm">
+        {{ d.inicio | competencia }} a {{ d.fim | competencia }}
+        @if (geresId()) {
+          · {{ catalogo.nomeGeres(+geresId()!) }}
+        }
+      </p>
+    </div>
+    <div class="flex flex-col items-end gap-2">
+      <app-classificacao-badge [valor]="d.indicadores.classificacao" />
+      <app-diagnostico-badge [valor]="d.indicadores.diagnostico" />
+    </div>
+  </header>
+
+  <p class="bg-background mb-6 rounded-xl border p-4 text-sm">
+    <span class="font-medium">Diagnóstico:</span> {{ explicacao() }}
+  </p>
+
+  @for (grupo of grupos; track grupo.titulo) {
+    <h2 class="mb-2 text-sm font-semibold">{{ grupo.titulo }}</h2>
+    <div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      @for (cartao of grupo.cartoes; track cartao.chave) {
+        <div class="bg-background rounded-xl border p-3" [title]="cartao.ajuda">
+          <p class="text-muted-foreground text-xs">{{ cartao.rotulo }}</p>
+          <p class="mt-1 text-xl font-semibold tabular-nums">
+            {{ valor(d.indicadores, cartao.chave) | indicador: cartao.formato }}
+          </p>
+          <p class="text-muted-foreground text-[11px]">{{ cartao.ajuda }}</p>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <section hlmCard>
+      <div hlmCardHeader><h2 hlmCardTitle>Série mensal</h2></div>
+      <div hlmCardContent class="space-y-4">
+        @for (p of d.serieMensal; track p.competencia) {
+          <div>
+            <p class="mb-1 text-xs font-medium">{{ p.competencia | competencia }}</p>
+            <div class="space-y-1 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="text-muted-foreground w-16">Oferta</span>
+                <div class="bg-muted h-2 flex-1 rounded">
+                  <div class="h-2 rounded bg-sky-500" [style.width]="largura(p.ofertadas)"></div>
+                </div>
+                <span class="w-14 text-right tabular-nums">{{
+                  p.ofertadas | indicador: 'numero'
+                }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-muted-foreground w-16">Demanda</span>
+                <div class="bg-muted h-2 flex-1 rounded">
+                  <div class="h-2 rounded bg-orange-500" [style.width]="largura(p.entradas)"></div>
+                </div>
+                <span class="w-14 text-right tabular-nums">{{
+                  p.entradas | indicador: 'numero'
+                }}</span>
+              </div>
+              <p class="text-muted-foreground">
+                Ocupadas {{ p.ocupadas | indicador: 'numero' }} · Saídas
+                {{ p.saidas | indicador: 'numero' }} · Fila
+                {{ p.filaAtual | indicador: 'numero' }}
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section hlmCard>
+      <div hlmCardHeader><h2 hlmCardTitle>Fila e demanda por Geres</h2></div>
+      <div hlmCardContent>
+        <table hlmTable class="text-sm">
+          <thead hlmTHead>
+            <tr hlmTr>
+              <th hlmTh>Geres</th>
+              <th hlmTh class="text-right">Fila</th>
+              <th hlmTh class="text-right">Entradas/mês</th>
+              <th hlmTh class="text-right">Saídas/mês</th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (g of d.listaPorGeres; track g.geresId) {
+              <tr hlmTr>
+                <td hlmTd>{{ catalogo.nomeGeres(g.geresId) }}</td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ g.filaAtual | indicador: 'numero' }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ g.mediaEntradas | indicador: 'numero' }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ g.mediaSaidas | indicador: 'numero' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section hlmCard>
+      <div hlmCardHeader><h2 hlmCardTitle>Oferta por unidade executante</h2></div>
+      <div hlmCardContent>
+        <table hlmTable class="text-sm">
+          <thead hlmTHead>
+            <tr hlmTr>
+              <th hlmTh>Unidade</th>
+              <th hlmTh class="text-right">Ofertadas</th>
+              <th hlmTh class="text-right">Ocupadas</th>
+              <th hlmTh class="text-right">% Ocup.</th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (u of d.ofertaPorUnidade; track u.unidadeId) {
+              <tr hlmTr>
+                <td hlmTd>{{ catalogo.nomeUnidade(u.unidadeId) }}</td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ u.ofertadas | indicador: 'numero' }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ u.ocupadas | indicador: 'numero' }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ u.percentualOcupacao | indicador: 'percentual' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section hlmCard>
+      <div hlmCardHeader><h2 hlmCardTitle>Cotas por Geres</h2></div>
+      <div hlmCardContent>
+        <table hlmTable class="text-sm">
+          <thead hlmTHead>
+            <tr hlmTr>
+              <th hlmTh>Geres</th>
+              <th hlmTh class="text-right">Ofertadas</th>
+              <th hlmTh class="text-right">Ocupadas</th>
+              <th hlmTh class="text-right">Livres</th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (g of d.ofertaPorGeres; track g.geresId) {
+              <tr hlmTr>
+                <td hlmTd>{{ catalogo.nomeGeres(g.geresId) }}</td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ g.ofertadas | indicador: 'numero' }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ g.ocupadas | indicador: 'numero' }}
+                </td>
+                <td hlmTd class="text-right tabular-nums">
+                  {{ g.vagasLivres | indicador: 'numero' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+} @else {
+  <div class="space-y-3">
+    <hlm-skeleton class="h-8 w-80" />
+    <hlm-skeleton class="h-24 w-full" />
+    <hlm-skeleton class="h-64 w-full" />
+  </div>
+}

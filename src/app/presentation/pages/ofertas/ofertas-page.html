@@ -1,0 +1,184 @@
+<app-cabecalho-pagina
+  titulo="Ofertas de vagas"
+  descricao="Vagas ofertadas por unidade executante e item em cada competência, divididas em cotas por Geres."
+>
+  @if (podeEditar()) {
+    <button hlmBtn (click)="abrirNova()">Nova oferta</button>
+  }
+</app-cabecalho-pagina>
+
+<form class="mb-4 flex flex-wrap items-end gap-3" [formGroup]="filtro" (ngSubmit)="pesquisar()">
+  <div class="w-44 space-y-1.5">
+    <label hlmLabel for="competencia">Competência</label>
+    <input hlmInput id="competencia" type="month" formControlName="competencia" class="w-full" />
+  </div>
+  <div class="min-w-56 flex-1 space-y-1.5">
+    <label hlmLabel for="item">Item</label>
+    <select id="item" formControlName="itemId" [class]="classeSelect">
+      <option value="">Todos</option>
+      @for (i of catalogo.itens(); track i.id) {
+        <option [value]="i.id">{{ i.codigo }} · {{ i.nome }}</option>
+      }
+    </select>
+  </div>
+  <div class="min-w-56 flex-1 space-y-1.5">
+    <label hlmLabel for="unidade">Unidade executante</label>
+    <select id="unidade" formControlName="unidadeId" [class]="classeSelect">
+      <option value="">Todas</option>
+      @for (u of catalogo.unidades(); track u.id) {
+        <option [value]="u.id">{{ u.nome }}</option>
+      }
+    </select>
+  </div>
+  <button hlmBtn type="submit" variant="outline">Pesquisar</button>
+</form>
+
+@if (ofertas().length) {
+  <p class="text-muted-foreground mb-2 text-sm">
+    {{ ofertas().length }} ofertas · {{ totais().ofertado | indicador: 'numero' }} vagas ofertadas ·
+    {{ totais().ocupado | indicador: 'numero' }} ocupadas
+  </p>
+  <div hlmTableContainer class="bg-background rounded-xl border">
+    <table hlmTable>
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh>Competência</th>
+          <th hlmTh>Item</th>
+          <th hlmTh>Unidade executante</th>
+          <th hlmTh class="text-right">Cotas</th>
+          <th hlmTh class="text-right">Ofertadas</th>
+          <th hlmTh class="text-right">Ocupadas</th>
+          <th hlmTh class="text-right">% Ocup.</th>
+          <th hlmTh class="text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (o of ofertas(); track o.id) {
+          <tr hlmTr>
+            <td hlmTd>{{ o.competencia | competencia }}</td>
+            <td hlmTd>{{ catalogo.nomeItem(o.itemId) }}</td>
+            <td hlmTd>{{ catalogo.nomeUnidade(o.unidadeId) }}</td>
+            <td hlmTd class="text-right tabular-nums">{{ o.cotas.length }}</td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ o.totalOfertado | indicador: 'numero' }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ o.totalOcupado | indicador: 'numero' }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ percentual(o) | indicador: 'percentual' }}
+            </td>
+            <td hlmTd class="space-x-1 text-right whitespace-nowrap">
+              <a hlmBtn variant="ghost" size="sm" [routerLink]="['/ofertas', o.id]">Abrir</a>
+              @if (podeEditar() && o.totalOcupado === 0) {
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  class="text-destructive"
+                  (click)="excluir(o)"
+                >
+                  Excluir
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <app-estado-vazio mensagem="Nenhuma oferta encontrada para os filtros escolhidos." />
+}
+
+<hlm-dialog [state]="dialogoAberto() ? 'open' : 'closed'" (closed)="dialogoAberto.set(false)">
+  <hlm-dialog-content *hlmDialogPortal="let ctx" class="sm:max-w-2xl">
+    <hlm-dialog-header>
+      <h3 hlmDialogTitle>Nova oferta de vagas</h3>
+      <p hlmDialogDescription>Informe as vagas do mês e divida-as em cotas, uma por Geres.</p>
+    </hlm-dialog-header>
+    <form class="space-y-4" [formGroup]="form" (ngSubmit)="registrar()">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="space-y-1.5">
+          <label hlmLabel for="novaCompetencia">Competência</label>
+          <input
+            hlmInput
+            id="novaCompetencia"
+            type="month"
+            formControlName="competencia"
+            class="w-full"
+          />
+        </div>
+        <div class="space-y-1.5 sm:col-span-2">
+          <label hlmLabel for="novoItem">Item</label>
+          <select id="novoItem" formControlName="itemId" [class]="classeSelect">
+            <option [ngValue]="0" disabled>Selecione</option>
+            @for (i of catalogo.itensAtivos(); track i.id) {
+              <option [ngValue]="i.id">{{ i.codigo }} · {{ i.nome }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="novaUnidade">Unidade executante</label>
+        <select id="novaUnidade" formControlName="unidadeId" [class]="classeSelect">
+          <option [ngValue]="0" disabled>Selecione</option>
+          @for (u of catalogo.unidadesAtivas(); track u.id) {
+            <option [ngValue]="u.id">{{ u.nome }} ({{ u.cnes }})</option>
+          }
+        </select>
+      </div>
+
+      <div formArrayName="cotas" class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium">Cotas por Geres</span>
+          <span class="text-muted-foreground text-sm"
+            >Total: {{ totalNovaOferta() | indicador: 'numero' }} vagas</span
+          >
+        </div>
+        @for (cota of form.controls.cotas.controls; track cota; let i = $index) {
+          <div class="flex items-center gap-2" [formGroupName]="i">
+            <select
+              formControlName="geresId"
+              [class]="classeSelect"
+              [attr.aria-label]="'Geres da cota ' + (i + 1)"
+            >
+              <option [ngValue]="0" disabled>Geres</option>
+              @for (g of catalogo.geresAtivas(); track g.id) {
+                <option [ngValue]="g.id">{{ g.nome }} · {{ g.municipioSede }}</option>
+              }
+            </select>
+            <input
+              hlmInput
+              type="number"
+              min="1"
+              formControlName="vagas"
+              class="w-28"
+              [attr.aria-label]="'Vagas da cota ' + (i + 1)"
+            />
+            <button
+              hlmBtn
+              type="button"
+              variant="ghost"
+              size="sm"
+              (click)="removerCota(i)"
+              [disabled]="form.controls.cotas.length === 1"
+            >
+              Remover
+            </button>
+          </div>
+        }
+        <button hlmBtn type="button" variant="outline" size="sm" (click)="adicionarCota()">
+          Adicionar cota
+        </button>
+      </div>
+
+      <hlm-dialog-footer>
+        <button hlmBtn type="button" variant="outline" (click)="dialogoAberto.set(false)">
+          Cancelar
+        </button>
+        <button hlmBtn type="submit" [disabled]="form.invalid">Registrar oferta</button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

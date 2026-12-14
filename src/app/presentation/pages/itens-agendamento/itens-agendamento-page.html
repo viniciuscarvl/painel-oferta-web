@@ -1,0 +1,93 @@
+<app-cabecalho-pagina
+  titulo="Itens de agendamento"
+  descricao="Consultas e exames ofertados pela regulação ambulatorial."
+>
+  @if (podeEditar()) {
+    <button hlmBtn (click)="novo()">Novo item</button>
+  }
+</app-cabecalho-pagina>
+
+<form class="mb-4 flex flex-wrap items-end gap-3" [formGroup]="filtro" (ngSubmit)="pesquisar()">
+  <div class="min-w-64 flex-1 space-y-1.5">
+    <label hlmLabel for="busca">Buscar por código ou nome</label>
+    <input hlmInput id="busca" formControlName="busca" class="w-full" />
+  </div>
+  <div class="w-40 space-y-1.5">
+    <label hlmLabel for="situacao">Situação</label>
+    <select id="situacao" formControlName="situacao" [class]="classeSelect">
+      <option value="ativos">Ativos</option>
+      <option value="inativos">Inativos</option>
+      <option value="todos">Todos</option>
+    </select>
+  </div>
+  <button hlmBtn type="submit" variant="outline">Pesquisar</button>
+</form>
+
+@if (itens().length) {
+  <div hlmTableContainer class="bg-background rounded-xl border">
+    <table hlmTable>
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh>Código</th>
+          <th hlmTh>Nome</th>
+          <th hlmTh>Tipo</th>
+          <th hlmTh>Situação</th>
+          @if (podeEditar()) {
+            <th hlmTh class="text-right">Ações</th>
+          }
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (item of itens(); track item.id) {
+          <tr hlmTr>
+            <td hlmTd class="font-mono text-xs">{{ item.codigo }}</td>
+            <td hlmTd>{{ item.nome }}</td>
+            <td hlmTd>{{ rotulosTipo[item.tipo] }}</td>
+            <td hlmTd><app-situacao-badge [ativo]="item.ativo" /></td>
+            @if (podeEditar()) {
+              <td hlmTd class="space-x-1 text-right">
+                <button hlmBtn variant="ghost" size="sm" (click)="editar(item)">Editar</button>
+                <button hlmBtn variant="ghost" size="sm" (click)="alternarSituacao(item)">
+                  {{ item.ativo ? 'Inativar' : 'Reativar' }}
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <app-estado-vazio />
+}
+
+<hlm-dialog [state]="dialogoAberto() ? 'open' : 'closed'" (closed)="dialogoAberto.set(false)">
+  <hlm-dialog-content *hlmDialogPortal="let ctx" class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h3 hlmDialogTitle>{{ editandoId() ? 'Editar item' : 'Novo item' }}</h3>
+    </hlm-dialog-header>
+    <form class="space-y-4" [formGroup]="form" (ngSubmit)="salvar()">
+      <div class="space-y-1.5">
+        <label hlmLabel for="codigo">Código</label>
+        <input hlmInput id="codigo" formControlName="codigo" maxlength="20" class="w-full" />
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="nome">Nome</label>
+        <input hlmInput id="nome" formControlName="nome" maxlength="150" class="w-full" />
+      </div>
+      <div class="space-y-1.5">
+        <label hlmLabel for="tipo">Tipo</label>
+        <select id="tipo" formControlName="tipo" [class]="classeSelect">
+          <option value="CONSULTA">Consulta</option>
+          <option value="EXAME">Exame</option>
+        </select>
+      </div>
+      <hlm-dialog-footer>
+        <button hlmBtn type="button" variant="outline" (click)="dialogoAberto.set(false)">
+          Cancelar
+        </button>
+        <button hlmBtn type="submit" [disabled]="form.invalid">Salvar</button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

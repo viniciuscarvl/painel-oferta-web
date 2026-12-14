@@ -1,0 +1,167 @@
+<app-cabecalho-pagina
+  titulo="Painel de gestão de oferta"
+  descricao="Oferta, ocupação, demanda e fila por item, com classificação de risco e diagnóstico assistencial."
+/>
+
+<form
+  class="bg-background mb-6 grid gap-4 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-6"
+  [formGroup]="filtro"
+  (ngSubmit)="consultar()"
+>
+  <div class="space-y-1.5">
+    <label hlmLabel for="inicio">De</label>
+    <select id="inicio" formControlName="inicio" [class]="classeSelect">
+      @for (c of competencias(); track c) {
+        <option [value]="c">{{ c | competencia }}</option>
+      }
+    </select>
+  </div>
+  <div class="space-y-1.5">
+    <label hlmLabel for="fim">Até</label>
+    <select id="fim" formControlName="fim" [class]="classeSelect">
+      @for (c of competencias(); track c) {
+        <option [value]="c">{{ c | competencia }}</option>
+      }
+    </select>
+  </div>
+  <div class="space-y-1.5">
+    <label hlmLabel for="geres">Geres</label>
+    <select id="geres" formControlName="geresId" [class]="classeSelect">
+      <option value="">Todas</option>
+      @for (g of catalogo.geres(); track g.id) {
+        <option [value]="g.id">{{ g.nome }} · {{ g.municipioSede }}</option>
+      }
+    </select>
+  </div>
+  <div class="space-y-1.5">
+    <label hlmLabel for="classificacao">Classificação</label>
+    <select id="classificacao" formControlName="classificacao" [class]="classeSelect">
+      <option value="">Todas</option>
+      @for (c of classificacoes; track c) {
+        <option [value]="c">{{ metaClassificacao[c].rotulo }}</option>
+      }
+    </select>
+  </div>
+  <div class="space-y-1.5">
+    <label hlmLabel for="diagnostico">Diagnóstico</label>
+    <select id="diagnostico" formControlName="diagnostico" [class]="classeSelect">
+      <option value="">Todos</option>
+      @for (d of diagnosticos; track d[0]) {
+        <option [value]="d[0]">{{ d[1].rotulo }}</option>
+      }
+    </select>
+  </div>
+  <div class="flex items-end gap-2">
+    <button hlmBtn type="submit" class="flex-1">Consultar</button>
+    <button hlmBtn type="button" variant="outline" (click)="limparFiltros()">Limpar</button>
+  </div>
+</form>
+
+@if (painel(); as p) {
+  <p class="text-muted-foreground mb-3 text-sm">
+    Período de {{ p.inicio | competencia }} a {{ p.fim | competencia }} ({{ p.meses }}
+    {{ p.meses === 1 ? 'mês' : 'meses' }}). Oferta, ocupação e demanda são médias mensais; a fila é
+    a da última competência.
+  </p>
+
+  <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    @for (c of classificacoes; track c) {
+      <button
+        type="button"
+        class="bg-background hover:bg-muted/60 rounded-xl border p-4 text-left transition"
+        [class.ring-2]="filtro.controls.classificacao.value === c"
+        [class.ring-ring]="filtro.controls.classificacao.value === c"
+        (click)="filtrarClassificacao(c)"
+      >
+        <div class="flex items-center gap-2 text-sm font-medium">
+          <span class="size-2.5 rounded-full" [class]="metaClassificacao[c].marcador"></span>
+          {{ metaClassificacao[c].rotulo }}
+        </div>
+        <p class="mt-2 text-3xl font-semibold tabular-nums">{{ p.resumo[c] ?? 0 }}</p>
+        <p class="text-muted-foreground text-xs">
+          {{ metaClassificacao[c].descricao }} · de {{ totalItens() }} itens
+        </p>
+      </button>
+    }
+  </div>
+}
+
+@if (carregando()) {
+  <div class="space-y-2">
+    @for (i of [1, 2, 3, 4, 5]; track i) {
+      <hlm-skeleton class="h-10 w-full" />
+    }
+  </div>
+} @else if (painel()?.linhas?.length) {
+  <div hlmTableContainer class="bg-background rounded-xl border">
+    <table hlmTable class="text-sm">
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh>Item</th>
+          <th hlmTh class="text-right">Oferta</th>
+          <th hlmTh class="text-right">Ocupação</th>
+          <th hlmTh class="text-right">% Ocup.</th>
+          <th hlmTh class="text-right">Demanda</th>
+          <th hlmTh class="text-right">Fila</th>
+          <th hlmTh class="text-right" title="Oferta ÷ demanda">Cobertura</th>
+          <th hlmTh class="text-right" title="Fila ÷ demanda">Pressão</th>
+          <th hlmTh class="text-right">Score</th>
+          <th hlmTh>Classificação</th>
+          <th hlmTh>Diagnóstico</th>
+          <th hlmTh class="text-right" title="Fila ÷ vagas livres">Meses p/ zerar</th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (linha of painel()!.linhas; track linha.itemId) {
+          <tr
+            hlmTr
+            class="cursor-pointer"
+            tabindex="0"
+            (click)="abrirDetalhe(linha)"
+            (keydown.enter)="abrirDetalhe(linha)"
+          >
+            <td hlmTd class="min-w-64 max-w-72 whitespace-normal">
+              <span class="text-muted-foreground block text-xs">{{ linha.codigo }}</span>
+              <span class="font-medium">{{ linha.nome }}</span>
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.oferta | indicador: 'numero' }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.ocupacao | indicador: 'numero' }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.percentualOcupacao | indicador: 'percentual' }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.demandaMensal | indicador: 'numero' }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.filaAtual | indicador: 'numero' }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.cobertura | indicador }}
+            </td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.pressaoFila | indicador }}
+            </td>
+            <td hlmTd class="text-right font-semibold tabular-nums">
+              {{ linha.indicadores.scoreRisco | indicador }}
+            </td>
+            <td hlmTd><app-classificacao-badge [valor]="linha.indicadores.classificacao" /></td>
+            <td hlmTd><app-diagnostico-badge [valor]="linha.indicadores.diagnostico" /></td>
+            <td hlmTd class="text-right tabular-nums">
+              {{ linha.indicadores.mesesParaZerarFila | indicador: 'meses' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="text-muted-foreground mt-2 text-xs">
+    ∞ indica que a fila não diminui com as vagas livres atuais. Clique num item para ver o
+    detalhamento.
+  </p>
+} @else {
+  <app-estado-vazio mensagem="Nenhum item com dados para os filtros escolhidos." />
+}

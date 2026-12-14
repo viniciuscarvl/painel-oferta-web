@@ -1,0 +1,52 @@
+<app-cabecalho-pagina
+  titulo="Remanejamentos"
+  descricao="Vagas livres movidas entre cotas de Geres. Para remanejar, abra a oferta na tela de ofertas."
+/>
+
+<form class="mb-4 flex flex-wrap items-end gap-3" [formGroup]="filtro" (ngSubmit)="pesquisar()">
+  <div class="w-44 space-y-1.5">
+    <label hlmLabel for="competencia">Competência</label>
+    <input hlmInput id="competencia" type="month" formControlName="competencia" class="w-full" />
+  </div>
+  <button hlmBtn type="submit" variant="outline">Pesquisar</button>
+</form>
+
+@if (remanejamentos().length) {
+  <p class="text-muted-foreground mb-2 text-sm">
+    {{ remanejamentos().length }} remanejamentos · {{ totalVagas() }} vagas movidas
+  </p>
+  <div hlmTableContainer class="bg-background rounded-xl border">
+    <table hlmTable class="text-sm">
+      <thead hlmTHead>
+        <tr hlmTr>
+          <th hlmTh>Data</th>
+          <th hlmTh>De</th>
+          <th hlmTh>Para</th>
+          <th hlmTh class="text-right">Vagas</th>
+          <th hlmTh>Justificativa</th>
+          <th hlmTh>Usuário</th>
+          <th hlmTh class="w-24"></th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (r of remanejamentos(); track r.id) {
+          <tr hlmTr>
+            <td hlmTd class="whitespace-nowrap">{{ r.dataHora | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td hlmTd>{{ catalogo.nomeGeres(r.geresOrigemId) }}</td>
+            <td hlmTd>{{ catalogo.nomeGeres(r.geresDestinoId) }}</td>
+            <td hlmTd class="text-right tabular-nums">{{ r.quantidade }}</td>
+            <td hlmTd class="max-w-80 truncate" [title]="r.justificativa">{{ r.justificativa }}</td>
+            <td hlmTd>{{ r.usuarioNome }}</td>
+            <td hlmTd class="text-right">
+              <a hlmBtn variant="ghost" size="sm" [routerLink]="['/ofertas', r.ofertaId]"
+                >Ver oferta</a
+              >
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <app-estado-vazio mensagem="Nenhum remanejamento nesta competência." />
+}
